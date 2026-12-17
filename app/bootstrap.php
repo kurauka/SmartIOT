@@ -1,0 +1,16 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/config/database.php';
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+session_name('iot_control'); session_set_cookie_params(['httponly'=>true,'secure'=>$https,'samesite'=>'Lax','path'=>'/']);
+if (session_status() !== PHP_SESSION_ACTIVE) session_start();
+function e(mixed $v): string { return htmlspecialchars((string)$v, ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8'); }
+function json_out(array $data, int $code=200): never { http_response_code($code); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store'); echo json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE|JSON_UNESCAPED_SLASHES); exit; }
+function method(string $m): void { if (strtoupper($_SERVER['REQUEST_METHOD'] ?? '') !== $m) { header('Allow: '.$m); json_out(['error'=>'Method not allowed'],405); } }
+function body_json(): array { $d=json_decode(file_get_contents('php://input') ?: '',true); if(!is_array($d)) json_out(['error'=>'Valid JSON body required'],400); return $d; }
+function csrf(): string { return $_SESSION['csrf'] ??= bin2hex(random_bytes(32)); }
+function check_csrf(): void { $t=$_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''; if(!is_string($t)||!hash_equals(csrf(),$t)) json_out(['error'=>'Invalid CSRF token'],419); }
+function user(bool $json=false): array { if(empty($_SESSION['user_id'])) { if($json) json_out(['error'=>'Authentication required'],401); header('Location: /login.php'); exit; } return ['id'=>(int)$_SESSION['user_id'],'name'=>(string)($_SESSION['user_name']??'Operator'),'email'=>(string)($_SESSION['user_email']??'')]; }
+function device_auth(): array { $h=$_SERVER['HTTP_AUTHORIZATION']??''; if(!preg_match('/^Bearer\s+iot_([a-f0-9]{12})\.([a-f0-9]{64})$/i',$h,$m)) json_out(['error'=>'Device bearer token required'],401); $token=$m[0]; $q=db()->prepare('SELECT device_id,device_name,device_token_hash FROM devices WHERE device_token_id=:id'); $q->execute(['id'=>$m[1]]); $d=$q->fetch(); if(!$d || !password_verify($token,$d['device_token_hash'])) json_out(['error'=>'Invalid device token'],401); return $d; }
+function rate_limit(string $scope,int $limit=90,int $window=60): void { $ip=$_SERVER['REMOTE_ADDR']??'unknown'; $key=hash('sha256',$scope.':'.$ip); $now=time(); $q=db()->prepare('INSERT INTO api_rate_limits(rate_key,window_started_at,request_count) VALUES(:key,:n,1) ON CONFLICT(rate_key) DO UPDATE SET window_started_at=CASE WHEN api_rate_limits.window_started_at<=:exp1 THEN :n2 ELSE api_rate_limits.window_started_at END, request_count=CASE WHEN api_rate_limits.window_started_at<=:exp2 THEN 1 ELSE api_rate_limits.request_count+1 END RETURNING window_started_at,request_count'); $q->execute(['key'=>$key,'n'=>$now,'n2'=>$now,'exp1'=>$now-$window,'exp2'=>$now-$window]); $r=$q->fetch(); if((int)$r['request_count']>$limit){header('Retry-After: '.max(1,$window-($now-(int)$r['window_started_at'])));json_out(['error'=>'Rate limit exceeded'],429);} }
+function activity(string $id,string $type,string $description,string $status='success'): void { $q=db()->prepare('INSERT INTO activity_logs(device_id,activity_type,description,execution_status) VALUES(:id,:type,:description,:status)'); $q->execute(['id'=>$id,'type'=>$type,'description'=>$description,'status'=>$status]); }

@@ -1,0 +1,7 @@
+{
+  "name": "smartauto/esp8266-iot-control",
+  "description": "Secure cloud dashboard and REST API for ESP8266 devices",
+  "type": "project",
+  "require": {"php": ">=8.2", "ext-pdo": "*", "ext-pdo_pgsql": "*", "ext-json": "*"},
+  "scripts": {"lint": "find app public bin -name '*.php' -print0 | xargs -0 -n1 php -l"}
+}

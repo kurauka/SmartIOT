@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+firmware/.pio/
+firmware/.vscode/
+firmware/src/secrets.h
+.DS_Store
+vendor/

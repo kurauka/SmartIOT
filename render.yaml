@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: esp8266-iot-control
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health.php
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: esp8266-iot-db
+          property: connectionString
+      - key: PGSSLMODE
+        value: require
+      - key: APP_ENV
+        value: production
+      - key: APP_KEY
+        generateValue: true
+databases:
+  - name: esp8266-iot-db
+    databaseName: iot_control
+    user: iot_control
+    plan: basic-256mb
