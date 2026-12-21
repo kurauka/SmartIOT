@@ -15,6 +15,8 @@ services:
         value: production
       - key: APP_KEY
         generateValue: true
+      - key: AUTO_MIGRATE
+        value: "true"
 databases:
   - name: esp8266-iot-db
     databaseName: iot_control
