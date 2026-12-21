@@ -47,7 +47,7 @@ function db(): PDO {
     $adminName = trim((string)getenv('INITIAL_ADMIN_NAME'));
     $adminEmail = filter_var(trim((string)getenv('INITIAL_ADMIN_EMAIL')), FILTER_VALIDATE_EMAIL);
     $adminPassword = (string)getenv('INITIAL_ADMIN_PASSWORD');
-    if ($adminName !== '' || $adminEmail !== false || $adminPassword !== '') {
+    if ($adminPassword !== '') {
         if ($adminName === '' || strlen($adminName) > 120 || !$adminEmail || strlen($adminPassword) < 12) {
             throw new RuntimeException('Initial administrator settings are incomplete or invalid');
         }
