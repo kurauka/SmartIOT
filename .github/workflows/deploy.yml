@@ -1,0 +1,39 @@
+name: Deploy SmartAuto
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smartauto-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_pgsql
+
+      - name: Validate PHP files
+        run: find app public bin -type f -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Trigger Render deployment
+        if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: curl --fail-with-body --silent --show-error --output /dev/null --write-out 'Render deployment requested: HTTP %{http_code}\n' --request POST "$RENDER_DEPLOY_HOOK_URL"
+
+      - name: Note missing Render deploy hook
+        if: ${{ env.RENDER_DEPLOY_HOOK_URL == '' }}
+        run: echo '::notice::Add the RENDER_DEPLOY_HOOK_URL Actions secret to enable automatic Render deployments.'

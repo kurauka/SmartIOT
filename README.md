@@ -28,9 +28,10 @@ Build and run with Docker after supplying PostgreSQL environment variables. The 
 1. Push this repository to a private or public GitHub repository.
 2. Render Dashboard → New → Blueprint, select the repository, and review `render.yaml`.
 3. Provision a managed PostgreSQL database in Render and bind its internal connection string to `DATABASE_URL` (recommended). The included Blueprint describes the web service; use Render's managed PostgreSQL rather than a local container database in production.
-4. Set `PGSSLMODE=require`; after deploy, open the Render Shell and run `php bin/migrate.php`, then `php bin/create-user.php "Admin Name" admin@example.com 'a-unique-long-password'`.
-5. Verify the service's `/health.php` responds `{"status":"ok"}` and sign in at `/`.
-6. Add the device in the dashboard and copy its token once. Configure Wi-Fi, service base URL and token in firmware build flags or a private `secrets.h` excluded from Git.
+4. For GitHub-triggered deployments, open the Render web service settings and create a Deploy Hook. Add its URL in GitHub → Settings → Secrets and variables → Actions as the repository secret `RENDER_DEPLOY_HOOK_URL`. The GitHub Actions workflow validates PHP and requests a Render deployment on pushes to `main`; without this secret, it only runs validation and reports that deployment is not enabled. If Render auto-deploy is already enabled for the connected branch, the hook is optional.
+5. Set `PGSSLMODE=require`; after deploy, open the Render Shell and run `php bin/migrate.php`, then `php bin/create-user.php "Admin Name" admin@example.com 'a-unique-long-password'`.
+6. Verify the service's `/health.php` responds `{"status":"ok"}` and sign in at `/`.
+7. Add the device in the dashboard and copy its token once. Configure Wi-Fi, service base URL and token in firmware build flags or a private `secrets.h` excluded from Git.
 
 Render free instances may sleep, delaying polling and command delivery; a paid always-on web service is needed for lower-latency device control. Persistent application records belong in PostgreSQL, never the container filesystem.
 
