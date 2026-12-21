@@ -32,7 +32,11 @@ jobs:
         if: ${{ env.RENDER_DEPLOY_HOOK_URL != '' }}
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: curl --fail-with-body --silent --show-error --output /dev/null --write-out 'Render deployment requested: HTTP %{http_code}\n' --request POST "$RENDER_DEPLOY_HOOK_URL"
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --output /dev/null \
+            --write-out 'Render deployment requested: HTTP %{http_code}\n' \
+            --request POST "$RENDER_DEPLOY_HOOK_URL"
 
       - name: Note missing Render deploy hook
         if: ${{ env.RENDER_DEPLOY_HOOK_URL == '' }}
