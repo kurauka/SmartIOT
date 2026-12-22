@@ -6,7 +6,7 @@
 #include <time.h>
 #include "secrets.h"
 
-static const char *FIRMWARE_VERSION = "1.0.0";
+static const char *FIRMWARE_VERSION = "1.0.1";
 static const uint32_t POLL_INTERVAL_MS = 2500;
 static const uint32_t STATUS_INTERVAL_MS = 15000;
 static uint32_t lastPoll = 0;
@@ -16,6 +16,7 @@ static uint32_t lastTimeSyncLog = 0;
 static bool ledOn = false;
 static bool wasConnected = false;
 static bool clockReady = false;
+static long lastCommandIdApplied = 0;
 
 String endpoint(const char *path) { return String(API_BASE_URL) + path; }
 void setLed(bool on) { ledOn = on; digitalWrite(LED_BUILTIN, on ? LOW : HIGH); }
@@ -62,33 +63,44 @@ void acknowledge(long commandId, bool success, const char *message) {
 
 void pollCommand() {
   if (WiFi.status() != WL_CONNECTED) return;
-  BearSSL::WiFiClientSecure client;
-  BearSSL::X509List trustAnchor(ROOT_CA_PEM);
-  client.setTrustAnchors(&trustAnchor);
-  HTTPClient http;
-  http.setTimeout(5000);
-  if (!http.begin(client, endpoint("/api/device-command.php"))) return;
-  http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
-  const int code = http.GET();
-  if (code >= 200 && code < 300) {
-    JsonDocument doc;
-    const DeserializationError err = deserializeJson(doc, http.getString());
-    if (!err && !doc["command"].isNull()) {
-      const long id = doc["command"]["id"] | 0L;
-      const String command = doc["command"]["command"] | "";
-      if (command == "ON" || command == "OFF") {
-        setLed(command == "ON");
-        // Report physical pin state before acknowledging; server UI only trusts this report.
-        reportStatus();
-        acknowledge(id, true, command == "ON" ? "Onboard LED switched on" : "Onboard LED switched off");
-        Serial.printf("Command %ld executed: %s\n", id, command.c_str());
-      } else if (id > 0) {
-        acknowledge(id, false, "Unsupported command");
+  long commandId = 0;
+  String command;
+  {
+    BearSSL::WiFiClientSecure client;
+    BearSSL::X509List trustAnchor(ROOT_CA_PEM);
+    client.setTrustAnchors(&trustAnchor);
+    HTTPClient http;
+    http.setTimeout(5000);
+    if (!http.begin(client, endpoint("/api/device-command.php"))) return;
+    http.addHeader("Authorization", String("Bearer ") + DEVICE_TOKEN);
+    const int code = http.GET();
+    if (code >= 200 && code < 300) {
+      JsonDocument doc;
+      const String response = http.getString();
+      const DeserializationError err = deserializeJson(doc, response);
+      if (!err && !doc["command"].isNull()) {
+        commandId = doc["command"]["id"] | 0L;
+        command = doc["command"]["command"] | "";
       }
+    } else if (code < 0) Serial.printf("Command poll failed: %s\n", http.errorToString(code).c_str());
+    else Serial.printf("Command poll returned HTTP %d: %s\n", code, http.getString().c_str());
+    http.end();
+  } // Release the poll TLS client before opening separate POST connections.
+
+  if (commandId <= 0) return;
+  if (command == "ON" || command == "OFF") {
+    if (commandId != lastCommandIdApplied) {
+      setLed(command == "ON");
+      lastCommandIdApplied = commandId;
+      // Report physical pin state before acknowledging; server UI only trusts this report.
+      reportStatus();
+      Serial.printf("Command %ld applied: %s\n", commandId, command.c_str());
     }
-  } else if (code < 0) Serial.printf("Command poll failed: %s\n", http.errorToString(code).c_str());
-  else Serial.printf("Command poll returned HTTP %d: %s\n", code, http.getString().c_str());
-  http.end();
+    // Retry acknowledgement on later polls if a transient connection error occurs.
+    acknowledge(commandId, true, command == "ON" ? "Onboard LED switched on" : "Onboard LED switched off");
+  } else {
+    acknowledge(commandId, false, "Unsupported command");
+  }
 }
 
 void startWifi() {
