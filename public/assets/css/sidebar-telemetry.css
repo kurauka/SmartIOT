@@ -11,19 +11,19 @@
 .sidebar-collapse{width:25px;height:25px;flex:none;display:grid;place-items:center;padding:0;border:1px solid transparent;border-radius:4px;background:transparent;color:#64748b}
 .sidebar-collapse:hover{border-color:var(--sidebar-border);background:#111827;color:#cbd5e1}
 .sidebar-collapse svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}
-.main-navigation{display:grid;gap:22px;margin-top:22px}
-.nav-group{display:grid;gap:3px}
+.main-navigation{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;width:100%;min-width:0;margin-top:22px}
+.nav-group{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;width:100%;min-width:0}
 .nav-section-label{margin:0 0 5px;padding:0 12px;color:#64748b;font:500 10px 'JetBrains Mono',monospace;letter-spacing:.08em;line-height:16px}
-.nav-link{position:relative;display:flex;align-items:center;flex-wrap:nowrap;gap:11px;width:100%;height:36px;margin:0;padding:0 11px;border:1px solid transparent;border-radius:4px;background:transparent;color:#94a3b8;text-align:left;text-decoration:none;font:500 13px Inter,'DM Sans',sans-serif;line-height:1;transition:background .12s ease,border-color .12s ease,color .12s ease}
+.nav-link{position:relative;display:grid;grid-template-columns:17px minmax(0,1fr) auto;align-items:center;justify-content:stretch;column-gap:11px;flex-wrap:nowrap;width:100%;min-width:0;max-width:100%;height:36px;margin:0;padding:0 11px;box-sizing:border-box;border:1px solid transparent;border-radius:4px;background:transparent;color:#94a3b8;text-align:left;text-decoration:none;font:500 13px Inter,'DM Sans',sans-serif;line-height:1}
 .nav-link::before{position:absolute;top:7px;bottom:7px;left:-13px;width:2px;background:transparent;content:''}
 .nav-link:hover{background:#111827;color:#e2e8f0}
 .nav-link.active{border-color:#1e293b;background:#111827;color:#f8fafc;box-shadow:none}
 .nav-link.active::before{background:#38bdf8}
-.nav-link>.nav-icon{width:17px;height:17px;flex:0 0 17px;display:grid;place-items:center;color:#94a3b8}
+.nav-link>.nav-icon{grid-column:1;width:17px;height:17px;min-width:17px;display:grid;place-items:center;color:#94a3b8}
 .nav-link>.nav-icon svg{display:block;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .nav-link.active>.nav-icon,.nav-link:hover>.nav-icon{color:#7dd3fc}
-.nav-link>.nav-label{display:block;min-width:0;width:auto;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nav-count{flex:none;margin-left:auto;padding:3px 5px;border:1px solid #263449;border-radius:3px;background:#111827;color:#94a3b8;font:500 9px 'JetBrains Mono',monospace}
+.nav-link>.nav-label{grid-column:2;display:block;min-width:0;width:auto;overflow:hidden;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.nav-count{grid-column:3;justify-self:end;min-width:0;margin:0;padding:3px 5px;border:1px solid #263449;border-radius:3px;background:#111827;color:#94a3b8;font:500 9px 'JetBrains Mono',monospace}
 .sidebar-bottom{display:grid;gap:10px;margin-top:auto}
 .gateway-widget{padding:10px 10px 9px;border:1px solid #1e293b;border-radius:4px;background:#0e141e;min-width:0}
 .gateway-heading{display:flex;align-items:center;gap:7px;min-width:0}
@@ -53,7 +53,8 @@
 .app-shell.sidebar-collapsed .sidebar-collapse{transform:rotate(180deg)}
 .app-shell.sidebar-collapsed .main-navigation{gap:14px;margin-top:16px}
 .app-shell.sidebar-collapsed .nav-section-label,.app-shell.sidebar-collapsed .nav-label,.app-shell.sidebar-collapsed .nav-count,.app-shell.sidebar-collapsed .brand-copy,.app-shell.sidebar-collapsed .gateway-widget,.app-shell.sidebar-collapsed .profile-info,.app-shell.sidebar-collapsed .profile-menu,.app-shell.sidebar-collapsed .profile-popover{display:none}
-.app-shell.sidebar-collapsed .nav-link{justify-content:center;width:40px;height:38px;margin:0 auto;padding:0;border-color:transparent}
+.app-shell.sidebar-collapsed .nav-link{display:grid;grid-template-columns:1fr;justify-content:center;width:40px;height:38px;min-width:40px;margin:0 auto;padding:0;border-color:transparent}
+.app-shell.sidebar-collapsed .nav-link>.nav-icon{grid-column:1;justify-self:center}
 .app-shell.sidebar-collapsed .nav-link::before{left:-9px}
 .app-shell.sidebar-collapsed .profile{justify-content:center;padding:10px 0 0}
 @media(max-width:760px){.sidebar{width:240px;padding:17px 12px 10px}.app-shell.sidebar-collapsed .sidebar{width:240px;transform:translateX(-100%)}.app-shell.sidebar-open.sidebar-collapsed .sidebar{transform:translateX(0)}.app-shell.sidebar-collapsed .main-area{margin-left:0}.app-shell.sidebar-open .sidebar{transform:translateX(0)}.sidebar-collapse{display:none}}
